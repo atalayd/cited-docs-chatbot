@@ -1,0 +1,720 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Cited Docs Chatbot API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+  - name: me
+  - name: knowledge-bases
+  - name: documents
+  - name: messages
+  - name: dashboard
+  - name: public
+  - name: billing
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /me:
+    get:
+      operationId: getMe
+      tags: [me]
+      summary: Get current user with plan info
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+
+  /me/openai-key:
+    post:
+      operationId: connectOpenAIKey
+      tags: [me]
+      summary: Validate and persist a server-wide OpenAI API key
+      description: >
+        One-click "Connect OpenAI" setup flow. The supplied key is validated
+        against the OpenAI API and, on success, written to the runtime
+        environment so subsequent embeddings/chat calls hit the real OpenAI
+        backend without a server restart. Returns 409 if a key is already
+        configured (managed via the host environment).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectOpenAIKeyInput"
+      responses:
+        "200":
+          description: Key validated and persisted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectOpenAIKeyResult"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Aggregated counts and recent activity for the signed-in user
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /knowledge-bases:
+    get:
+      operationId: listKnowledgeBases
+      tags: [knowledge-bases]
+      summary: List my knowledge bases
+      responses:
+        "200":
+          description: KB list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KnowledgeBase"
+    post:
+      operationId: createKnowledgeBase
+      tags: [knowledge-bases]
+      summary: Create a knowledge base
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateKnowledgeBaseInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeBase"
+
+  /knowledge-bases/{id}:
+    get:
+      operationId: getKnowledgeBase
+      tags: [knowledge-bases]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: KB
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeBase"
+    patch:
+      operationId: updateKnowledgeBase
+      tags: [knowledge-bases]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateKnowledgeBaseInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeBase"
+    delete:
+      operationId: deleteKnowledgeBase
+      tags: [knowledge-bases]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /knowledge-bases/{id}/documents:
+    get:
+      operationId: listDocuments
+      tags: [documents]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Document"
+    post:
+      operationId: createDocument
+      tags: [documents]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDocumentInput"
+      responses:
+        "202":
+          description: >
+            Accepted. The document row has been created with `status:
+            processing`; chunking + embedding runs in the background. Poll
+            `GET /knowledge-bases/{id}/documents` to watch the status flip
+            to `ready` (or `failed`).
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Document"
+
+  /knowledge-bases/{id}/documents/{documentId}:
+    delete:
+      operationId: deleteDocument
+      tags: [documents]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: path
+          name: documentId
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Deleted
+
+  /knowledge-bases/{id}/messages:
+    get:
+      operationId: listKnowledgeBaseMessages
+      tags: [messages]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Recent messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+
+  /knowledge-bases/{id}/analytics:
+    get:
+      operationId: getKnowledgeBaseAnalytics
+      tags: [messages]
+      summary: Bot performance analytics for the closed feedback loop
+      description: >
+        Owner-only. Surfaces the questions the bot is failing to answer
+        confidently and the documents it leans on most. Drives the "Add a doc
+        to fix this" Analytics tab on the KB detail page.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+        - in: query
+          name: tz
+          required: false
+          description: >
+            IANA time zone (for example "America/New_York") used to group the
+            daily question counts. Defaults to UTC.
+          schema: { type: string }
+      responses:
+        "200":
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KnowledgeBaseAnalytics"
+
+  /public/bots/{publicId}:
+    get:
+      operationId: getPublicBot
+      tags: [public]
+      parameters:
+        - in: path
+          name: publicId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Public bot info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicBot"
+
+  /public/bots/{publicId}/chat:
+    post:
+      operationId: chatWithPublicBot
+      tags: [public]
+      parameters:
+        - in: path
+          name: publicId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublicChatInput"
+      responses:
+        "200":
+          description: Bot reply
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicChatReply"
+
+  /public/messages/{messageId}/feedback:
+    post:
+      operationId: submitMessageFeedback
+      tags: [public]
+      summary: Reader thumbs-up / thumbs-down on a bot answer
+      description: >
+        Anonymous endpoint. The reader's session id (returned in the original
+        chat reply) must match the message's session id; this prevents random
+        rating of arbitrary bots while keeping the endpoint auth-free.
+      parameters:
+        - in: path
+          name: messageId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitFeedbackInput"
+      responses:
+        "200":
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubmitFeedbackResult"
+
+  /billing/checkout:
+    post:
+      operationId: createCheckoutSession
+      tags: [billing]
+      summary: Create Stripe checkout session for Pro plan
+      responses:
+        "200":
+          description: Session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutSession"
+
+  /billing/portal:
+    post:
+      operationId: createBillingPortalSession
+      tags: [billing]
+      summary: Create Stripe billing portal session
+      responses:
+        "200":
+          description: Portal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortalSession"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+
+    Me:
+      type: object
+      required: [id, email, plan, knowledgeBaseQuota, documentQuota, monthlyMessageQuota, messagesUsedThisMonth, flags]
+      properties:
+        id: { type: string }
+        email: { type: string }
+        name: { type: ["string", "null"] }
+        plan:
+          type: string
+          enum: [free, pro]
+        knowledgeBaseQuota: { type: integer }
+        documentQuota: { type: integer }
+        monthlyMessageQuota: { type: integer }
+        messagesUsedThisMonth: { type: integer }
+        billingPortalAvailable: { type: boolean }
+        flags:
+          $ref: "#/components/schemas/MeFlags"
+
+    ConnectOpenAIKeyInput:
+      type: object
+      required: [key]
+      properties:
+        key:
+          type: string
+          minLength: 10
+          maxLength: 500
+          description: A real OpenAI API key (starts with `sk-`).
+
+    ConnectOpenAIKeyResult:
+      type: object
+      required: [ok, mockMode]
+      properties:
+        ok: { type: boolean }
+        mockMode:
+          type: boolean
+          description: True when the server is still in mock mode after the call (should be false on success).
+
+    MeFlags:
+      type: object
+      required: [openaiMockMode, stripeEnabled, streamingEnabled, backgroundIngestion]
+      properties:
+        streamingEnabled:
+          type: boolean
+          description: True when the public chat supports SSE token streaming. Clients can fall back to the JSON `/chat` endpoint when this is false.
+        backgroundIngestion:
+          type: boolean
+          description: True when document ingestion runs asynchronously (uploads return immediately with `status:processing`).
+        openaiMockMode:
+          type: boolean
+          description: True when the server is running without a real OPENAI_API_KEY and is returning deterministic stub vectors and `[MOCK MODE]` chat replies.
+        stripeEnabled:
+          type: boolean
+          description: True when STRIPE_SECRET_KEY is configured and billing endpoints are live.
+
+    DashboardSummary:
+      type: object
+      required: [knowledgeBaseCount, documentCount, totalMessages, messagesLast7Days, recentActivity]
+      properties:
+        knowledgeBaseCount: { type: integer }
+        documentCount: { type: integer }
+        totalMessages: { type: integer }
+        messagesLast7Days: { type: integer }
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityEntry"
+        topBots:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopBotEntry"
+
+    ActivityEntry:
+      type: object
+      required: [id, kind, knowledgeBaseId, knowledgeBaseName, summary, createdAt]
+      properties:
+        id: { type: string }
+        kind:
+          type: string
+          enum: [message, document, knowledge_base]
+        knowledgeBaseId: { type: string }
+        knowledgeBaseName: { type: string }
+        summary: { type: string }
+        createdAt: { type: string, format: date-time }
+
+    TopBotEntry:
+      type: object
+      required: [knowledgeBaseId, name, messageCount]
+      properties:
+        knowledgeBaseId: { type: string }
+        name: { type: string }
+        messageCount: { type: integer }
+
+    KnowledgeBase:
+      type: object
+      required: [id, publicId, name, description, systemPrompt, welcomeMessage, accentColor, isPublic, documentCount, chunkCount, messageCount, conversationCount, starterQuestions, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        publicId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        systemPrompt: { type: string }
+        welcomeMessage: { type: string }
+        accentColor: { type: string }
+        isPublic: { type: boolean }
+        documentCount: { type: integer }
+        chunkCount: { type: integer }
+        messageCount: { type: integer }
+        conversationCount: { type: integer }
+        starterQuestions:
+          type: array
+          items: { type: string, maxLength: 120 }
+          maxItems: 4
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    CreateKnowledgeBaseInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, maxLength: 500 }
+        systemPrompt: { type: string, maxLength: 2000 }
+        welcomeMessage: { type: string, maxLength: 500 }
+        accentColor: { type: string }
+
+    UpdateKnowledgeBaseInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, maxLength: 500 }
+        systemPrompt: { type: string, maxLength: 2000 }
+        welcomeMessage: { type: string, maxLength: 500 }
+        accentColor: { type: string }
+        isPublic: { type: boolean }
+        starterQuestions:
+          type: array
+          items: { type: string, minLength: 1, maxLength: 120 }
+          maxItems: 4
+
+    Document:
+      type: object
+      required: [id, knowledgeBaseId, title, charCount, chunkCount, status, createdAt]
+      properties:
+        id: { type: string }
+        knowledgeBaseId: { type: string }
+        title: { type: string }
+        charCount: { type: integer }
+        chunkCount: { type: integer }
+        sourceUrl: { type: ["string", "null"] }
+        status:
+          type: string
+          enum: [processing, ready, failed]
+          description: >
+            Lifecycle of background ingestion. New uploads return `processing`
+            immediately and flip to `ready` (or `failed`) once chunking +
+            embedding finishes. Retrieval skips non-`ready` documents.
+        errorMessage: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    CreateDocumentInput:
+      type: object
+      required: [title, content]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        content: { type: string, minLength: 1 }
+
+    ChatMessage:
+      type: object
+      required: [id, knowledgeBaseId, role, content, createdAt]
+      properties:
+        id: { type: string }
+        knowledgeBaseId: { type: string }
+        sessionId: { type: ["string", "null"] }
+        role:
+          type: string
+          enum: [user, assistant]
+        content: { type: string }
+        createdAt: { type: string, format: date-time }
+        feedback:
+          type: ["string", "null"]
+          enum: [up, down, null]
+        retrievalMaxScore: { type: ["number", "null"] }
+
+    PublicBot:
+      type: object
+      required: [publicId, name, description, welcomeMessage, accentColor, starterQuestions]
+      properties:
+        publicId: { type: string }
+        name: { type: string }
+        description: { type: string }
+        welcomeMessage: { type: string }
+        accentColor: { type: string }
+        starterQuestions:
+          type: array
+          items: { type: string }
+
+    PublicChatInput:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, minLength: 1, maxLength: 2000 }
+        sessionId: { type: ["string", "null"] }
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatTurn"
+
+    ChatTurn:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content: { type: string }
+
+    PublicChatReply:
+      type: object
+      required: [reply, sources, sessionId, messageId]
+      properties:
+        reply: { type: string }
+        sessionId: { type: string }
+        messageId:
+          type: string
+          description: ID of the assistant message just persisted. Use this when calling /public/messages/{messageId}/feedback.
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatSource"
+
+    SubmitFeedbackInput:
+      type: object
+      required: [value, sessionId]
+      properties:
+        value:
+          type: ["string", "null"]
+          enum: [up, down, null]
+          description: null clears any previous feedback.
+        sessionId:
+          type: string
+          description: Must match the assistant message's session id (issued by the original chat reply).
+
+    SubmitFeedbackResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+
+    KnowledgeBaseAnalytics:
+      type: object
+      required:
+        - totalQuestions
+        - totalAnswers
+        - feedbackUp
+        - feedbackDown
+        - positiveRate
+        - lowConfidenceCount
+        - lowConfidenceThreshold
+        - questionsLast7Days
+        - dailyVolume
+        - needsBetterAnswer
+        - topSources
+      properties:
+        totalQuestions:
+          type: integer
+          description: Distinct user questions ever asked of this bot.
+        totalAnswers:
+          type: integer
+          description: Assistant answers ever produced.
+        feedbackUp: { type: integer }
+        feedbackDown: { type: integer }
+        positiveRate:
+          type: number
+          description: feedbackUp / (feedbackUp + feedbackDown). NaN-safe — 0 when no votes yet.
+        lowConfidenceCount:
+          type: integer
+          description: Assistant answers whose top retrieval score was below `lowConfidenceThreshold`.
+        lowConfidenceThreshold: { type: number }
+        questionsLast7Days: { type: integer }
+        dailyVolume:
+          type: array
+          description: Last 14 calendar days of question counts (oldest first).
+          items:
+            $ref: "#/components/schemas/DailyVolumeEntry"
+        needsBetterAnswer:
+          type: array
+          description: Top 10 user questions whose paired assistant answer was thumbs-down OR low-confidence. Each one is a candidate for "add a doc to fix this".
+          items:
+            $ref: "#/components/schemas/UnansweredQuestionEntry"
+        topSources:
+          type: array
+          description: Documents most frequently cited when answering. Helps owners see what's load-bearing.
+          items:
+            $ref: "#/components/schemas/TopSourceEntry"
+        abuseBlockedCount:
+          type: integer
+          description: Anonymous chat requests blocked by per-IP rate limits and the honeypot since the last server restart. Lets the owner see the abuse wall is doing something.
+
+    DailyVolumeEntry:
+      type: object
+      required: [date, count]
+      properties:
+        date: { type: string, format: date }
+        count: { type: integer }
+
+    UnansweredQuestionEntry:
+      type: object
+      required: [questionId, answerId, question, askedAt]
+      properties:
+        questionId: { type: string }
+        answerId: { type: string }
+        question: { type: string }
+        askedAt: { type: string, format: date-time }
+        retrievalMaxScore: { type: ["number", "null"] }
+        feedback:
+          type: ["string", "null"]
+          enum: [up, down, null]
+
+    TopSourceEntry:
+      type: object
+      required: [documentId, title, citationCount]
+      properties:
+        documentId: { type: string }
+        title: { type: string }
+        citationCount: { type: integer }
+
+    ChatSource:
+      type: object
+      required: [documentId, title, snippet, score]
+      properties:
+        documentId: { type: string }
+        title: { type: string }
+        snippet: { type: string }
+        score: { type: number }
+
+    CheckoutSession:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string }
+
+    PortalSession:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string }
