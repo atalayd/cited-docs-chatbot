@@ -53,7 +53,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Mobile Header */}
       <header className="md:hidden flex items-center justify-between p-4 border-b bg-card">
         <Link href="/dashboard" className="flex items-center gap-2">
-          <Logo className="w-6 h-6 text-primary" />
+          <Logo className="w-6 h-6" />
           <span className="font-semibold">Cited Docs Chatbot</span>
         </Link>
         <div className="flex items-center gap-1">
@@ -68,7 +68,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <SheetTitle className="sr-only">Navigation</SheetTitle>
             <div className="flex flex-col gap-6 py-6 h-full">
               <Link href="/dashboard" className="flex items-center gap-2 px-2">
-                <Logo className="w-6 h-6 text-primary" />
+                <Logo className="w-6 h-6" />
                 <span className="font-semibold">Cited Docs Chatbot</span>
               </Link>
               <nav className="flex flex-col gap-2">
@@ -101,7 +101,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex flex-col w-64 shrink-0 sticky top-0 h-[100dvh] overflow-y-auto border-r bg-card/50 px-4 py-6">
         <Link href="/dashboard" className="flex items-center gap-2 px-2 mb-8">
-          <Logo className="w-6 h-6 text-primary" />
+          <Logo className="w-6 h-6" />
           <span className="font-semibold tracking-tight">Cited Docs Chatbot</span>
         </Link>
 

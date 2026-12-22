@@ -103,7 +103,7 @@ function LandingNav() {
         <div className="glass-panel rounded-full pl-4 sm:pl-5 pr-2 sm:pr-3 h-14 flex items-center justify-between gap-3 shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
           <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <div className="relative">
-              <Logo className="w-7 h-7 text-teal-400" />
+              <Logo className="w-7 h-7" />
               <div className="absolute inset-0 blur-md bg-teal-400/40 -z-10" />
             </div>
             <span className="font-bold text-[15px] sm:text-[17px] tracking-tight text-white whitespace-nowrap">Cited Docs Chatbot</span>
@@ -116,7 +116,7 @@ function LandingNav() {
 
           {isLocal ? (
             <Link href="/dashboard" className="btn-cta !px-4 !py-2 text-sm whitespace-nowrap">
-              Open <span className="hidden sm:inline">the app</span>
+              <span>Open <span className="hidden sm:inline">the app</span></span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           ) : (
@@ -941,7 +941,7 @@ function SiteFooter() {
     <footer className="relative border-t border-white/5 px-4 py-10">
       <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
-          <Logo className="w-6 h-6 text-teal-400" />
+          <Logo className="w-6 h-6" />
           <span className="text-zinc-400 text-sm">
             © {new Date().getFullYear()} Cited Docs Chatbot
           </span>
