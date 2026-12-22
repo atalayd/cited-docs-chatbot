@@ -15,7 +15,7 @@ A chatbot that answers from the documents you give it and shows the passage behi
 ## How it works
 
 ```mermaid
-%%{init: {"flowchart": {"rankSpacing": 26, "nodeSpacing": 22}}}%%
+%%{init: {"flowchart": {"rankSpacing": 26, "nodeSpacing": 22, "minNodeWidth": 60, "wrappingWidth": 200}}}%%
 flowchart LR
   A["Text, .txt,<br/>.pdf or URL"] --> B["Chunks of<br/>1,000 characters,<br/>150 overlap"]
   B --> C["Embedding<br/>per chunk"]
@@ -23,9 +23,10 @@ flowchart LR
   Q["Question"] --> E["Embedding"]
   E --> D
   D -- 5 closest chunks --> F["Answer citing<br/>[1], [2]"]
-  D -- best score --> G["Analytics: under<br/>the cutoff goes to<br/>Needs a better<br/>answer"]
-  F ~~~ gap["&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"]
-  style gap fill:none,stroke:none
+  D -- best score --> G["Analytics: under<br/>the cutoff goes to<br/>Needs a better answer"]
+  F ~~~ r1[" "] ~~~ r2[" "]
+  classDef room fill:none,stroke:none
+  class r1,r2 room
 ```
 
 Each document is split into overlapping chunks, and each chunk gets an embedding, a list of numbers that stands for what the text is about. The question gets one too. Search picks the five chunks closest to it and the answer is written from those, with numbered citations.
