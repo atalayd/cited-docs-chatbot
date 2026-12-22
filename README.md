@@ -1,86 +1,59 @@
 # Cited Docs Chatbot
 
-Cited Docs Chatbot turns a handful of documents into a chatbot that answers only from them and shows the passage behind every answer. It also keeps a list of the questions it couldn't answer well, so you know which document to write next.
+A chatbot that answers from the documents you give it and shows the passage behind each answer. When they don't cover a question it says so, and the question goes on a list of things you still need to write.
 
-![A cited answer: the hotel limit quoted from the expense policy, with the four passages the search returned and their scores against the 0.10 cutoff](docs/cited-answer.png)
+![The chatbot quotes the hotel limit with a citation, then is asked about dogs in the office and says it could not find an answer, showing that the closest passage scored 0.05 against a 0.10 cutoff](docs/answer-or-admit.gif)
 
-## What you can do
+[Open the chat in your browser](https://www.atalaydurdu.com/live/cited-docs-chatbot#/chat/acme-handbook). There is nothing to install and the company handbook is made up. No AI model is connected there, so answers quote the documents word for word.
 
-- Add documents by pasting text, uploading a .txt or .pdf file, or giving a web page URL.
-- Ask questions in a chat. The matching passages appear with their similarity scores before the answer starts streaming.
-- Hover a citation like [1] to highlight its passage, or click it to read the full chunk with the quoted sentences marked.
-- Reload the chat page and the conversation comes back with its sources and scores. New chat starts over.
-- Open Analytics to see question volume, thumbs up and down, the documents answers cite most and the "Needs a better answer" list.
-- Make a bot public and share its chat page, or paste a script tag into any site to get a floating chat bubble.
+## Things to try
 
-![The Needs a better answer list: a taxi question a reader marked unhelpful, plus parental leave and wifi questions whose best match was under the cutoff](docs/needs-a-better-answer.png)
-
-## Try it in two minutes
-
-You need Node 22 or newer and pnpm 10. You don't need an account, an API key or a database. If you don't have pnpm, run `corepack enable` first. Corepack comes with Node 22 and 24, and it installs the pnpm version pinned in `package.json`.
-
-```bash
-pnpm install
-pnpm dev
-```
-
-Open http://localhost:3500. The app starts with a made-up company handbook already loaded and two weeks of past questions in Analytics. Then:
-
-1. Go to Knowledge Bases, open "Acme Rocket Co. handbook" and click Open Chat. Pick "What is the hotel limit per night?". The answer quotes the expense policy and cites it.
-2. Pick "Can I bring my dog to the office?". Nothing in the handbook covers it, so the bot says so and shows how low the best match scored.
-3. Go back to the knowledge base and open the Analytics tab. The dog question is now in "Needs a better answer".
-4. In the Documents tab, click Paste Text and add a line such as "Dogs are welcome in the office on Fridays." Ask the dog question again and it gets a cited answer.
-
-The Landing Page link in the sidebar opens the public front page, which has a second bot that answers questions about this app from six short help pages.
-
-A yellow banner and a "Demo answers" badge mark this mode. Without an OpenAI key, search matches on shared keywords and the answer is made of sentences quoted from the documents. Everything else (ingestion, citations, analytics, sharing, the embed bubble) runs the same code it would with a key.
-
-Other commands:
-
-```bash
-pnpm test        # API tests: chunking, retrieval, the demo flow over HTTP
-pnpm typecheck
-pnpm build && pnpm start   # production build, app and API on http://localhost:3501
-```
+1. Ask "Can I bring my dog to the office?". On a computer screen a box appears beside the chat: press "Add it and ask again" and compare the two answers and their scores.
+2. Ask for the hotel limit, then click the small 1 at the end of the answer.
+3. Click "See the owner's side" and open the Analytics tab. Under "Needs a better answer", one question scored above the cutoff. See why it is on the list anyway.
 
 ## How it works
 
 ```mermaid
+%%{init: {"flowchart": {"rankSpacing": 26, "nodeSpacing": 22, "minNodeWidth": 60, "wrappingWidth": 200}}}%%
 flowchart LR
-  A["Text, .txt, .pdf or URL"] --> B["Chunks of 1,000 characters,<br/>150 overlap"]
-  B --> C["Embedding per chunk"]
-  C --> D[("Postgres + pgvector")]
+  A["Text, .txt,<br/>.pdf or URL"] --> B["Chunks of<br/>1,000 characters,<br/>150 overlap"]
+  B --> C["Embedding<br/>per chunk"]
+  C --> D[("Postgres +<br/>pgvector")]
   Q["Question"] --> E["Embedding"]
   E --> D
-  D -- "5 closest chunks" --> F["Answer citing [1], [2]"]
-  D -- "best score" --> G["Analytics: under the cutoff<br/>goes to Needs a better answer"]
+  D -- 5 closest chunks --> F["Answer citing<br/>[1], [2]"]
+  D -- best score --> G["Analytics: under<br/>the cutoff goes to<br/>Needs a better answer"]
+  F ~~~ r1[" "] ~~~ r2[" "]
+  classDef room fill:none,stroke:none
+  class r1,r2 room
 ```
 
-Each document is split into overlapping chunks that try to end on a word boundary. Every chunk gets an embedding: a list of numbers that stands for what the text is about, so two passages on the same topic get similar numbers even when they use different words. The question gets one too. Search picks the five chunks closest to it by cosine similarity, counting only documents that have finished processing. The answer is written from those chunks with numbered citations, and the passages, the best score and the documents its [n] markers point to are saved with it. Answers whose best score falls under the cutoff (0.50 with OpenAI embeddings, 0.10 for the keyword matcher) show up in Analytics.
+Each document is split into overlapping chunks, and each chunk gets an embedding, a list of numbers that stands for what the text is about. The question gets one too. Search picks the five chunks closest to it and the answer is written from those, with numbered citations.
 
-The repo is a pnpm workspace. `apps/api` is an Express server, `apps/web` is a React app built with Vite, and `lib/` holds the database schema and migrations, the OpenAPI spec and the generated client.
+The passages and their scores reach the page before the first word of the answer. I wanted a reader to see what the answer is built from, and when a reply is poor you can tell whether search found the wrong text or the writing went wrong. A score cutoff marks weak matches: 0.50 with OpenAI embeddings and 0.10 for the keyword matcher used without a key. Without a key the cutoff also makes the bot decline to answer. With OpenAI the model is told to say when the passages don't answer the question, and the cutoff decides what goes on the list.
 
-## Connect real services
+The online demo runs inside your browser tab. The repository is the full version, with an Express API in `apps/api`, a React app in `apps/web` and the database schema in `lib/`.
 
-All of these are optional. Copy `.env.example` to `.env` and fill in what you want.
+## Run it yourself
 
-- `OPENAI_API_KEY` switches to text-embedding-3-small for search and GPT-4o-mini for answers. You can also paste a key in Settings while the app runs; documents already loaded are embedded again with the new model.
-- `DATABASE_URL` points at your own Postgres. It needs the pgvector extension. Migrations run on startup.
-- `CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` turn on sign-in, so each person gets their own bots. Set both or neither.
-- `ADMIN_EMAILS` is a comma-separated list of accounts that can open the Admin Studio.
-- The Stripe and Resend keys turn on Pro upgrades and email. Without them the billing endpoints answer that Stripe is not configured.
+You need Node 22 or newer and pnpm 10. If you don't have pnpm, run `corepack enable` first.
+
+```bash
+git clone https://github.com/atalayd/cited-docs-chatbot.git
+cd cited-docs-chatbot
+pnpm install
+pnpm dev
+```
+
+Open [localhost:3500](http://localhost:3500), go to Knowledge Bases and click Open Chat on the handbook. You need no account, API key or database. The app starts with the made-up handbook and two weeks of past questions, and a yellow banner marks demo mode. Without an OpenAI key, search matches shared keywords and answers are sentences quoted from the documents. The "Add it and ask again" box belongs to the online demo, so here you add the line with Paste Text in the Documents tab.
 
 ## Good to know
 
-- With no `DATABASE_URL` the database lives in memory. Restarting the server wipes your changes and loads the demo again.
-- The keyword matcher doesn't know synonyms, so "cab" won't find a passage about taxis. Its scores run low and can dip slightly below zero, which is why its cutoff is 0.10 instead of 0.50.
+- The OpenAI, Postgres, Clerk, Stripe and Resend code paths haven't been tested against live accounts in this version. The tests and animation use demo mode.
+- The keyword matcher doesn't know synonyms, so "cab" won't find a passage about taxis.
+- With no `DATABASE_URL` the database lives in memory, and restarting the server loads the demo again.
 - Without Clerk keys everyone who can reach the server shares one demo account. Don't put that mode on the public internet.
-- A document can have at most 500 chunks, roughly 430 KB of text. Longer ones fail with a "Document too large" message.
-- URL import reads one page with a plain HTTP request. Pages that build their content with JavaScript come back mostly empty.
-- Top cited sources counts a document when an answer cites it with an [n] marker. With OpenAI the model decides where the markers go, so a passage it used without citing isn't counted.
-- Deleting a document happens right away, with no confirmation step.
-- The OpenAI, Postgres, Clerk, Stripe and Resend code paths haven't been tested against live accounts in this version. The tests and screenshots all use demo mode.
+- A document can have at most 500 chunks, roughly 430 KB of text.
 
-## Licence
-
-MIT. See [LICENSE](LICENSE).
+[Connecting real services and more notes](docs/setup.md) · [MIT licence](LICENSE)
