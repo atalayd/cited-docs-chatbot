@@ -1,3 +1,10 @@
-<svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-<rect width="180" height="180" rx="36" fill="#FF3C00"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="g" x1="8" y1="0" x2="56" y2="64" gradientUnits="userSpaceOnUse"><stop stop-color="#14b8a6"/><stop offset="1" stop-color="#115e59"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#g)"/>
+  <path d="M18 13h28a7 7 0 0 1 7 7v19a7 7 0 0 1-7 7H31l-10.2 8.2A1.7 1.7 0 0 1 18 52.9V46a7 7 0 0 1-7-7V20a7 7 0 0 1 7-7z" fill="#fff"/>
+  <path d="M19.5 21.500h20" stroke="#99b8b5" stroke-width="4" stroke-linecap="round"/>
+  <rect x="16.5" y="26" width="31" height="8" rx="2" fill="#fbbf24"/>
+  <path d="M19.5 38.500h12" stroke="#99b8b5" stroke-width="4" stroke-linecap="round"/>
 </svg>
