@@ -116,7 +116,7 @@ function LandingNav() {
 
           {isLocal ? (
             <Link href="/dashboard" className="btn-cta !px-4 !py-2 text-sm whitespace-nowrap">
-              Open <span className="hidden sm:inline">the app</span>
+              <span>Open <span className="hidden sm:inline">the app</span></span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           ) : (
